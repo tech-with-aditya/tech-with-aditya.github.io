@@ -33,7 +33,7 @@ No terminal, dentro da pasta do projeto:
 npm test
 ```
 
-Os testes utilizam `node:test` e `node:assert`, sem dependências externas. A versão 1.5.0 possui **41 testes automatizados**, cobrindo estruturas, regras de negócio e cenários extremos.
+Os testes utilizam `node:test` e `node:assert`, sem dependências externas. A versão 1.5.0 possui **43 testes automatizados**, cobrindo estruturas, regras de negócio e cenários extremos.
 
 ## 4. Fluxo completo simulado de UPA
 
@@ -62,7 +62,7 @@ A tela de chamadas e a tela de consultórios atualizam a cada segundo. Outras ab
 - Alteração de disponibilidade, bloqueada enquanto o médico possui consulta em andamento.
 - Distribuição automática: quando há paciente triado aguardando e médico disponível, ao solicitar a chamada, o sistema seleciona o paciente prioritário, atribui médico e consultório e publica a chamada no painel.
 - Após a conclusão/cancelamento, o operador pode chamar o próximo paciente da fila.
-- A fila é reavaliada ao cadastrar paciente/médico, disponibilizar médico, reclassificar paciente e ao restaurar o sistema.
+- A fila é atualizada ao cadastrar, classificar ou reclassificar pacientes e ao restaurar os registros; a chamada é solicitada pelo operador.
 - Painel de chamadas com paciente, protocolo, médico e consultório; confirmação da entrada na sala e cronômetro iniciado nesse momento.
 - Mapa de consultórios com ocupação em tempo real e atendimentos simultâneos quando há mais de um médico disponível.
 - Conclusão e cancelamento de consultas; somente conclusão incrementa o contador do médico.
@@ -78,21 +78,21 @@ A tela de chamadas e a tela de consultórios atualizam a cada segundo. Outras ab
 
 As estruturas centrais são implementadas manualmente em `js/structures.js`. Não são substituídas por `Map`, `Set`, `dict`, `heapq` ou bibliotecas prontas.
 
-### 5.1 Tabela Hash — pacientes e médicos
+### 6.1 Tabela Hash — pacientes e médicos
 
 - Colisão: encadeamento separado (listas de entradas nos buckets).
 - Fator de carga máximo: 0,75; ao ultrapassar, a capacidade dobra e os elementos são redistribuídos.
 - Operações: `set`, `get`, `has`, `delete`, `values`.
 - Uso: localizar paciente/médico pelo ID e manter índice auxiliar dos nós da lista e posições dos heaps.
 
-### 5.2 Lista Duplamente Encadeada — ordem de chegada
+### 6.2 Lista Duplamente Encadeada — ordem de chegada
 
 - Cada nó possui `previous` e `next`.
 - Mantém referências `head` e `tail`.
 - Um índice hash auxiliar associa ID ao nó, permitindo remoção por ID sem percorrer a lista.
 - Uso: manter a ordem cronológica por horário de chegada e ID e exibir os pacientes por chegada, independentemente da prioridade.
 
-### 5.3 Heap Binário de Mínimo — prioridade dos pacientes
+### 6.3 Heap Binário de Mínimo — prioridade dos pacientes
 
 Comparador lexicográfico:
 
@@ -100,9 +100,9 @@ Comparador lexicográfico:
 2. Menor timestamp de chegada.
 3. Menor ID.
 
-O heap mantém uma tabela de posições por ID, permitindo atualizar ou remover um paciente específico após reclassificação/cancelamento.
+A visualização ordenada usa uma cópia do heap e sucessivas remoções da raiz, sem modificar a fila original. O heap mantém uma tabela de posições por ID, permitindo atualizar ou remover um paciente específico após reclassificação/cancelamento.
 
-### 5.4 Heap Binário de Mínimo — médicos disponíveis
+### 6.4 Heap Binário de Mínimo — médicos disponíveis
 
 Comparador lexicográfico:
 
@@ -118,7 +118,7 @@ Médicos ocupados ou indisponíveis não permanecem neste heap.
 - Empates de risco são resolvidos por chegada e depois ID.
 - A falta de médico disponível é verificada antes de retirar paciente da fila.
 - Um médico não pode ter duas consultas simultâneas.
-- O médico em atendimento não pode ter sua disponibilidade alterada.
+- O médico reservado ou em atendimento não pode ter sua disponibilidade alterada.
 - Ao concluir ou cancelar consulta, médico e paciente são atualizados e o médico volta ao heap se estiver disponível.
 - Apenas `CONCLUÍDO` incrementa `completedCount`; cancelamento não incrementa.
 - Reclassificação é permitida apenas para paciente aguardando.
@@ -155,10 +155,12 @@ SIGAE-WEB/
 ├── js/
 │   ├── app.js
 │   ├── system.js
-│   └── structures.js
+│   ├── structures.js
+│   └── reports.js
 └── tests/
     ├── structures.test.js
-    └── system.test.js
+    ├── system.test.js
+    └── reports.test.js
 ```
 
 ## 10. Roteiro manual de demonstração
@@ -177,10 +179,10 @@ SIGAE-WEB/
 12. Confira o resumo por médico, o painel de estados, o cronômetro ao vivo e os filtros do histórico.
 13. Execute `npm test` e apresente a saída dos testes.
 
-## 12. Segurança e privacidade
+## 11. Segurança e privacidade
 
 Não inserir dados reais de pacientes ou profissionais. O registro CRM-FICT é apenas um identificador de teste, não um registro profissional real.
 
-## Publicação no GitHub Pages e exportação
+## 12. Publicação no GitHub Pages e exportação
 
 Envie o conteúdo desta pasta à raiz de um repositório. Em Settings > Pages, selecione Deploy from a branch, main e /(root). O site é estático e não precisa do servidor Node.js na hospedagem. Use apenas dados fictícios: os registros ficam no navegador, não são compartilhados entre dispositivos. Na tela Histórico, exporte pacientes, atendimentos ou resumo por médico em CSV compatível com Excel. Os relatórios incluem todos os registros locais, independentemente dos filtros. A lista cronológica usa inserção ordenada por horário e ID, com caminho rápido O(1) para chegada em ordem (desconsiderando redimensionamento do índice hash) e O(n) quando precisa percorrer a lista.

@@ -99,7 +99,13 @@ export class BinaryHeap {
   }
   bubbleUp(start) { let i = start; while (i > 0) { const parent = Math.floor((i - 1) / 2); if (this.compare(this.items[i], this.items[parent]) >= 0) break; this.swap(i, parent); i = parent; } }
   bubbleDown(start) { let i = start; while (true) { const left = 2 * i + 1, right = left + 1; let smallest = i; if (left < this.items.length && this.compare(this.items[left], this.items[smallest]) < 0) smallest = left; if (right < this.items.length && this.compare(this.items[right], this.items[smallest]) < 0) smallest = right; if (smallest === i) break; this.swap(i, smallest); i = smallest; } }
-  toArraySorted() { return [...this.items].sort(this.compare); }
+  toArraySorted() {
+    const copy = new BinaryHeap(this.compare);
+    for (const item of this.items) copy.push(item);
+    const sorted = [];
+    while (!copy.isEmpty()) sorted.push(copy.pop());
+    return sorted;
+  }
 }
 
 export const comparePatients = (a, b) => a.risk - b.risk || a.arrivalTime - b.arrivalTime || a.id - b.id;

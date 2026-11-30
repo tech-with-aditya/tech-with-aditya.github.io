@@ -94,7 +94,7 @@ export class EmergencySystem {
   setDoctorAvailability(id,status) {
     const d=this.doctors.get(Number(id)); if(!d) throw new Error('Médico não encontrado.');
     if(!['DISPONÍVEL','INDISPONÍVEL'].includes(status)) throw new Error('Situação inválida.');
-    if(d.activeConsultationId||d.operationalStatus==='EM_ATENDIMENTO') throw new Error('Não é possível alterar a disponibilidade durante um atendimento ou chamada.');
+    if(d.activeConsultationId||['RESERVADO','EM_ATENDIMENTO'].includes(d.operationalStatus)) throw new Error('Não é possível alterar a disponibilidade durante um atendimento ou chamada.');
     if(d.operationalStatus===status) return d;
     if(status==='INDISPONÍVEL') this.availableDoctors.remove(d.id); else this.availableDoctors.push(d);
     d.operationalStatus=status; this.save(); return d;

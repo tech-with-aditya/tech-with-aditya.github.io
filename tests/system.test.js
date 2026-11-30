@@ -290,3 +290,16 @@ test('Lista cronológica suporta chegada fora da ordem de cadastro',()=>{
  assert.equal(s.getWaitingPatients().length,1); tick(); s.confirmRoomEntry(c.id); assert.equal(p.status,'EM_ATENDIMENTO'); assert.equal(d.operationalStatus,'EM_ATENDIMENTO');
  s.finishConsultation(c.id); assert.equal(d.operationalStatus,'DISPONÍVEL'); assert.equal(s.getWaitingPatients().length,1); assert.equal(s.validateConsistency().valid,true);
  });
+
+test('Médico reservado não pode alterar disponibilidade até desfazer chamada', () => {
+  const {system:s}=setup(); const d=doctor(s);
+  s.addPatient({name:'Paciente',risk:1}); const c=s.callNext();
+  assert.equal(d.operationalStatus,'RESERVADO');
+  assert.throws(()=>s.setDoctorAvailability(d.id,'INDISPONÍVEL'),/Não é possível/);
+  assert.throws(()=>s.setDoctorAvailability(d.id,'DISPONÍVEL'),/Não é possível/);
+  assert.equal(s.validateConsistency().valid,true);
+  s.undoCall(c.id);
+  s.setDoctorAvailability(d.id,'INDISPONÍVEL');
+  assert.equal(d.operationalStatus,'INDISPONÍVEL');
+  assert.equal(s.validateConsistency().valid,true);
+});

@@ -52,3 +52,15 @@ test('Heap de médicos desempata por carga, tempo sem atribuição e ID', () => 
   [{id:3,completedCount:0,lastAssignedAt:10},{id:2,completedCount:0,lastAssignedAt:5},{id:1,completedCount:1,lastAssignedAt:0}].forEach(x=>h.push(x));
   assert.equal(h.pop().id,2); assert.equal(h.pop().id,3); assert.equal(h.pop().id,1);
 });
+
+ test('Visualização ordenada do heap preserva elementos e posições', () => {
+  const h = new BinaryHeap(comparePatients);
+  [{id:3,risk:2,arrivalTime:1},{id:2,risk:1,arrivalTime:5},{id:1,risk:1,arrivalTime:5},{id:4,risk:1,arrivalTime:3}].forEach(x=>h.push(x));
+  const before = h.items.map(x=>x.id);
+  assert.deepEqual(h.toArraySorted().map(x=>x.id),[4,1,2,3]);
+  assert.deepEqual(h.items.map(x=>x.id),before);
+  assert.equal(h.size(),4);
+  assert.equal(h.update(3,{risk:1}),true);
+  assert.equal(h.pop().id,3);
+  assert.equal(h.toArraySorted().length,3);
+});

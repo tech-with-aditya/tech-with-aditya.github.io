@@ -90,6 +90,7 @@ Considere `n` pacientes, `m` médicos e `b` entradas em um bucket da Hash Table.
 | Heap — inserir | O(log n) | O(log n) | Sobe pela árvore |
 | Heap — remover raiz | O(log n) | O(log n) | Desce pela árvore |
 | Heap — atualizar/remover por ID | O(log n) médio | O(n) em cenário de colisão do índice | A localização usa tabela hash auxiliar e a reorganização do heap custa O(log n) |
+| Heap — visualização ordenada de uma cópia | O(n log n) esperado | O(n² log n) como limite superior conservador com colisões no índice | Inserções e remoções da raiz em cópia auxiliar; espaço O(n); não altera o heap original |
 | Distribuição de médico | O(1) para consultar candidato | O(1) | A remoção do heap custa O(log m) |
 
 **Observação importante:** a complexidade das operações indexadas por ID depende do desempenho médio da tabela hash auxiliar. Em cenário extremo de colisões, a busca no índice pode chegar a O(n) ou O(m).
@@ -103,7 +104,7 @@ Considere `n` pacientes, `m` médicos e `b` entradas em um bucket da Hash Table.
 5. Cada médico possui ID, nome, registro fictício, situação operacional e contador de consultas concluídas.
 6. A chamada escolhe primeiro o paciente prioritário e depois o médico disponível com menor contador de consultas concluídas.
 7. Empate entre médicos é resolvido pela atribuição mais antiga; persistindo empate, menor ID.
-8. Médico ocupado não pode receber outra consulta nem ter sua disponibilidade alterada.
+8. Médico reservado ou ocupado não pode receber outra consulta nem ter sua disponibilidade alterada.
 9. Apenas consulta concluída incrementa o contador. Cancelamento não incrementa.
 10. Se não houver médico disponível, a chamada é recusada antes de retirar o paciente da fila.
 11. Registros cancelados permanecem armazenados para consulta e auditoria acadêmica.
@@ -123,38 +124,34 @@ O sistema mantém estruturas redundantes para atender diferentes operações. Po
 - médico disponível está no heap de médicos;
 - médico ocupado ou indisponível não está no heap de médicos.
 
-O método é utilizado nos testes automatizados e pode ser chamado durante a defesa.
+O método é utilizado nos testes automatizados e pode ser chamado durante a defesa. O recurso nativo `Set` é usado apenas nessa verificação auxiliar de consistência, para identificar duplicações e conferir vínculos; não substitui as estruturas próprias nas operações do sistema.
 
 ## 9. Testes executáveis
 
-Os testes estão em `tests/structures.test.js` e `tests/system.test.js`. São executados com `npm test` e cobrem:
+Os testes estão em `tests/structures.test.js`, `tests/system.test.js` e `tests/reports.test.js`. São executados com `npm test` e cobrem:
 
 - colisões, redimensionamento, atualização e remoção na Hash Table;
 - remoção em diferentes posições da lista;
-- ordenação, atualização, remoção e IDs duplicados no heap;
+- ordenação, atualização, remoção e IDs duplicados no heap; visualização ordenada sem modificar o heap original;
 - prioridade de pacientes e desempates;
 - ausência de médico disponível;
 - atendimentos simultâneos com médicos distintos;
-- bloqueio de médico ocupado;
+- bloqueio de médico ocupado ou reservado;
 - conclusão e cancelamento;
 - reclassificação sem duplicação;
 - distribuição por carga, tempo sem atribuição e ID;
 - registro profissional duplicado;
 - busca e resumo por médico;
-- consistência entre os registros e as estruturas.
+- consistência entre os registros e as estruturas;
+- exportação de registros em CSV.
 
-Na revisão da versão 1.5.0, `npm test` foi executado e retornou 38 testes aprovados, 0 falhas. A equipe deve executar novamente no computador de apresentação e guardar uma captura de tela como evidência.
+Na revisão da versão 1.5.0, `npm test` foi executado e retornou 43 testes aprovados, 0 falhas. A equipe deve executar novamente no computador de apresentação e guardar uma captura de tela como evidência.
 
 ## 10. Limitações
 
 A versão atual usa `localStorage`, portanto os dados ficam no navegador e não são compartilhados entre computadores. Não há autenticação, backend multiusuário ou banco de dados remoto. A aplicação é uma simulação local para fins acadêmicos. O enunciado pede aplicação executável pelo navegador, mas não especifica explicitamente uma infraestrutura de servidor ou persistência central; recomenda-se confirmar com o professor se a execução local atende ao formato de demonstração esperado.
 
-## 11. Conclusão
-
-A arquitetura combina estruturas com responsabilidades distintas: Hash Table para acesso por ID, Lista Duplamente Encadeada para ordem cronológica e dois Heaps Binários para seleção prioritária de pacientes e distribuição de médicos. A separação permite atender às operações predominantes do sistema, explicitar os custos assintóticos e testar as regras de consistência.
-
-
-## 12. Fluxo operacional em etapas (versão 1.5.0)
+## 11. Fluxo operacional em etapas (versão 1.5.0)
 
 A interface foi reorganizada para representar o fluxo didático de uma UPA: **Recepção → Classificação de risco → Fila de espera → Painel de chamadas → Consultório → Histórico**. Essa separação não substitui protocolos assistenciais reais; é uma modelagem de estados para a atividade acadêmica.
 
@@ -169,3 +166,7 @@ A interface foi reorganizada para representar o fluxo didático de uma UPA: **Re
 Os painéis são atualizados após as ações e a cada segundo para relógios/cronômetros. O evento `storage` atualiza outras abas do mesmo navegador. Como o projeto continua utilizando `localStorage`, isso não é sincronização multiusuário entre computadores e não deve ser apresentado como sistema hospitalar de produção.
 
 O enunciado estabelece prioridade relativa, mas não define tempos máximos de espera por classificação. Portanto, o SIGAE chama por solicitação do operador quando existe um consultório disponível, sempre respeitando a ordem do heap, sem inventar prazos clínicos.
+
+## 12. Conclusão
+
+A arquitetura combina estruturas com responsabilidades distintas: Hash Table para acesso por ID, Lista Duplamente Encadeada para ordem cronológica e dois Heaps Binários para seleção prioritária de pacientes e distribuição de médicos. A separação permite atender às operações predominantes do sistema, explicitar os custos assintóticos e testar as regras de consistência.
