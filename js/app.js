@@ -23,7 +23,10 @@ function render(){const s=system.getSummary();$('#stat-reception').textContent=s
 const triage=system.getTriageQueue(),waiting=system.getWaitingPatients(),doctors=system.doctors.values(),active=system.getActiveConsultations(),calls=system.getCalledPatients();
 $('#reception-table').innerHTML=receptionRows(triage);$('#reception-count').textContent=`${triage.length} aguardando`;
 const patientTerm=($('#patient-search')?.value||'').toLowerCase().trim();const allPatients=system.getPatientsByArrival().filter(p=>!patientTerm||String(p.id).includes(patientTerm)||p.name.toLowerCase().includes(patientTerm));$('#patients-table').innerHTML=patientRows(allPatients,true);
-$('#triage-table').innerHTML=triageRows(triage);$('#reclassify-table').innerHTML=patientRows(waiting,true);
+const pendingRisks=$$('#triage-table [data-risk-select]').map(el=>[el.dataset.riskSelect,el.value]);
+$('#triage-table').innerHTML=triageRows(triage);
+for(const [id,risk] of pendingRisks){const select=$(`#triage-table [data-risk-select="${id}"]`);if(select)select.value=risk;}
+$('#reclassify-table').innerHTML=patientRows(waiting,true);
 $('#dashboard-queue').innerHTML=patientRows(waiting.slice(0,5));$('#queue-table').innerHTML=patientRows(waiting);$('#queue-count').textContent=`${waiting.length} aguardando`;
 $('#doctors-table').innerHTML=doctorRows(doctors);$('#dashboard-rooms').innerHTML=doctors.length?doctors.slice(0,5).map(d=>`<div class="compact-item"><div><strong>${esc(d.room)} · ${esc(d.name)}</strong><small>${d.completedCount} consultas concluídas</small></div>${statusBadge(d.operationalStatus)}</div>`).join(''):empty('Cadastre médicos para abrir consultórios.');
 $('#call-highlight').innerHTML=callHighlight(calls);$('#calls-table').innerHTML=consultationRows(calls,true);$('#call-history-table').innerHTML=consultationRows(system.consultations.filter(c=>c.calledAt).sort((a,b)=>b.calledAt-a.calledAt).slice(0,8));
