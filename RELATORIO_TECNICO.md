@@ -161,11 +161,11 @@ A interface foi reorganizada para representar o fluxo didático de uma UPA: **Re
 - Na **Recepção**, `registerAtReception()` cria o ID e registra o horário de chegada. O paciente recebe o estado `AGUARDANDO_TRIAGEM` e ainda não possui risco nem entra no heap de prioridade.
 - Na **Triagem**, `triagePatient()` valida o nível didático de 1 a 5, registra o momento da classificação, altera o estado para `AGUARDANDO` e insere o mesmo registro no Heap Binário de pacientes.
 - Na **Fila**, o comparador mantém risco, chegada e ID como critérios de prioridade. A reclassificação atualiza o elemento no heap sem criar novo paciente.
-- Na **Chamada**, `dispatchAvailable()` escolhe o paciente prioritário e o médico disponível segundo a carga, última atribuição e ID. Cada médico tem um consultório associado. O painel público/operacional exibe nome fictício, protocolo, profissional e consultório.
-- A chamada reserva médico e consultório. O estado de consulta permanece ativo, com `callStatus = CHAMADO`, até a equipe confirmar a entrada. `confirmRoomEntry()` registra o horário de início efetivo e muda a chamada para `EM_CONSULTORIO`.
-- Antes da entrada, `undoCall()` desfaz a chamada, libera o médico/consultório e devolve o paciente ao heap. Para evitar uma chamada repetida instantânea, o paciente recebe uma pausa curta de redistribuição; depois volta a ser elegível conforme a prioridade.
+- Na **Chamada**, `callNext()` escolhe o paciente prioritário e o médico disponível segundo a carga, última atribuição e ID. Cada médico tem um consultório associado. O painel público/operacional exibe nome fictício, protocolo, profissional e consultório.
+- A chamada reserva médico e consultório. O paciente fica CHAMADO e o médico RESERVADO, com vínculo ativo, até a equipe confirmar a entrada. `confirmRoomEntry()` registra o horário de início efetivo e muda a chamada para `EM_CONSULTORIO`.
+- Antes da entrada, `undoCall()` desfaz a chamada, libera o médico/consultório e devolve o paciente ao heap. O paciente volta imediatamente a ser elegível conforme a prioridade; a próxima chamada depende do operador.
 - Ao concluir/cancelar, `finishConsultation()` registra o encerramento, libera o consultório e atualiza o contador somente quando a situação é `CONCLUÍDO`.
 
 Os painéis são atualizados após as ações e a cada segundo para relógios/cronômetros. O evento `storage` atualiza outras abas do mesmo navegador. Como o projeto continua utilizando `localStorage`, isso não é sincronização multiusuário entre computadores e não deve ser apresentado como sistema hospitalar de produção.
 
-O enunciado estabelece prioridade relativa, mas não define tempos máximos de espera por classificação. Portanto, o SIGAE chama assim que existe um consultório disponível, sempre respeitando a ordem do heap, sem inventar prazos clínicos.
+O enunciado estabelece prioridade relativa, mas não define tempos máximos de espera por classificação. Portanto, o SIGAE chama por solicitação do operador quando existe um consultório disponível, sempre respeitando a ordem do heap, sem inventar prazos clínicos.

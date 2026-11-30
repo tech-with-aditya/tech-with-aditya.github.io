@@ -64,8 +64,8 @@
 
     <section class="view" id="view-queue">
       <div class="section-intro"><div><h2>Fila de espera médica</h2><p>Pacientes já classificados, ordenados pela prioridade clínica.</p></div></div>
-      <div class="rule-banner"><strong>Regra de chamada:</strong> risco 1 antes do 2, 3, 4 e 5; em empate, menor horário de chegada e depois menor ID. A chamada ocorre automaticamente quando existe consultório/médico disponível. O enunciado não define prazos clínicos em minutos.</div>
-      <article class="panel"><div class="panel-heading"><div><h3>Pacientes aguardando consulta</h3><p>Estrutura Heap Binário de Mínimo</p></div><span class="counter" id="queue-count">0 aguardando</span></div><div id="queue-table" class="table-wrap"></div></article>
+      <div class="rule-banner"><strong>Regra de chamada:</strong> risco 1 antes do 2, 3, 4 e 5; em empate, menor horário de chegada e depois menor ID. A chamada é iniciada pelo operador; o sistema seleciona automaticamente o paciente e o médico disponível. O enunciado não define prazos clínicos em minutos.</div>
+      <article class="panel"><div class="panel-heading"><div><h3>Pacientes aguardando consulta</h3><p>Estrutura Heap Binário de Mínimo</p></div><div><span class="counter" id="queue-count">0 aguardando</span> <button class="primary-button" data-action="call-next">Chamar próximo paciente</button></div></div><div id="queue-table" class="table-wrap"></div></article>
     </section>
 
     <section class="view" id="view-calls">

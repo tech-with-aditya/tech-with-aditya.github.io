@@ -33,7 +33,7 @@ No terminal, dentro da pasta do projeto:
 npm test
 ```
 
-Os testes utilizam `node:test` e `node:assert`, sem dependências externas. A versão 1.5.0 possui **38 testes automatizados**, cobrindo estruturas, regras de negócio e cenários extremos.
+Os testes utilizam `node:test` e `node:assert`, sem dependências externas. A versão 1.5.0 possui **41 testes automatizados**, cobrindo estruturas, regras de negócio e cenários extremos.
 
 ## 4. Fluxo completo simulado de UPA
 
@@ -42,9 +42,9 @@ O percurso foi separado em etapas para reproduzir o processo operacional solicit
 1. **Recepção:** registra nome, protocolo/observação opcional e horário de chegada. O paciente fica em `AGUARDANDO_TRIAGEM`, ainda sem risco.
 2. **Triagem:** o profissional atribui um dos cinco níveis didáticos. Só depois da classificação o paciente entra no Heap de prioridade.
 3. **Fila:** mantém prioridade por risco, horário de chegada e ID.
-4. **Chamada:** quando existe médico/consultório livre, o sistema atribui o paciente prioritário ao médico elegível e exibe nome, protocolo, médico e consultório no painel ao vivo.
+4. **Chamada:** ao clicar em Chamar próximo paciente, se existe médico/consultório livre, o sistema atribui o paciente prioritário ao médico elegível e exibe nome, protocolo, médico e consultório no painel ao vivo.
 5. **Entrada no consultório:** a equipe confirma a entrada; esse momento registra o início efetivo da consulta e inicia o cronômetro.
-6. **Finalização:** concluir ou cancelar libera o consultório, atualiza o histórico e aciona a próxima chamada automática. Uma chamada ainda não iniciada pode ser desfeita; o paciente retorna à fila e a chamada fica preservada como desfeita, sem contar como consulta concluída.
+6. **Finalização:** concluir ou cancelar libera o consultório, atualiza o histórico e permite uma nova chamada manual. Uma chamada ainda não iniciada pode ser desfeita; o paciente retorna à fila e a chamada fica preservada como desfeita, sem contar como consulta concluída.
 
 Cada médico possui um consultório. Se o campo ficar vazio, o sistema atribui automaticamente `Consultório 01`, `Consultório 02` etc. Os nomes dos consultórios podem ser personalizados, sem duplicação.
 
@@ -60,8 +60,8 @@ A tela de chamadas e a tela de consultórios atualizam a cada segundo. Outras ab
 - Cancelamento de paciente aguardando, preservando o registro e removendo-o da fila prioritária.
 - Cadastro de médicos com ID automático, nome e registro profissional fictício único.
 - Alteração de disponibilidade, bloqueada enquanto o médico possui consulta em andamento.
-- Distribuição automática: quando há paciente triado aguardando e médico disponível, o sistema chama imediatamente o paciente prioritário, atribui médico e consultório e publica a chamada no painel.
-- Após a conclusão/cancelamento de uma consulta, o próximo paciente é encaminhado automaticamente se houver fila.
+- Distribuição automática: quando há paciente triado aguardando e médico disponível, ao solicitar a chamada, o sistema seleciona o paciente prioritário, atribui médico e consultório e publica a chamada no painel.
+- Após a conclusão/cancelamento, o operador pode chamar o próximo paciente da fila.
 - A fila é reavaliada ao cadastrar paciente/médico, disponibilizar médico, reclassificar paciente e ao restaurar o sistema.
 - Painel de chamadas com paciente, protocolo, médico e consultório; confirmação da entrada na sala e cronômetro iniciado nesse momento.
 - Mapa de consultórios com ocupação em tempo real e atendimentos simultâneos quando há mais de um médico disponível.

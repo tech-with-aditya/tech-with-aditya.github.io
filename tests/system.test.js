@@ -50,7 +50,7 @@ test('Dois médicos permitem atendimentos simultâneos em profissionais diferent
 
 test('Conclusão incrementa contador; cancelamento não incrementa', () => {
   const {system:s}=setup(); const d=doctor(s); s.addPatient({name:'A',risk:1}); s.addPatient({name:'B',risk:2});
-  const a=s.callNext(); s.finishConsultation(a.id,'CONCLUÍDO');
+  const a=s.callNext(); s.confirmRoomEntry(a.id); s.finishConsultation(a.id,'CONCLUÍDO');
   const b=s.callNext(); s.finishConsultation(b.id,'CANCELADO');
   assert.equal(s.doctors.get(d.id).completedCount,1);
 });
@@ -81,7 +81,7 @@ test('Médico indisponível não é selecionado e pode voltar a ficar disponíve
 
 test('Distribuição seleciona médico com menor número de consultas concluídas', () => {
   const {system:s,tick}=setup(); const a=doctor(s,'A'); const b=doctor(s,'B');
-  s.addPatient({name:'P1',risk:1}); const c=s.callNext(); s.finishConsultation(c.id,'CONCLUÍDO');
+  s.addPatient({name:'P1',risk:1}); const c=s.callNext(); s.confirmRoomEntry(c.id); s.finishConsultation(c.id,'CONCLUÍDO');
   tick(); s.addPatient({name:'P2',risk:1});
   assert.equal(s.callNext().doctorId,b.id);
   assert.equal(s.doctors.get(a.id).completedCount,1);
@@ -101,7 +101,7 @@ test('Rejeita registro profissional duplicado ignorando maiúsculas/minúsculas'
 
 test('Busca por ID e relatórios por médico retornam dados corretos', () => {
   const {system:s}=setup(); const d=doctor(s); const p=s.addPatient({name:'Paciente',risk:1});
-  const c=s.callNext(); s.finishConsultation(c.id,'CONCLUÍDO');
+  const c=s.callNext(); s.confirmRoomEntry(c.id); s.finishConsultation(c.id,'CONCLUÍDO');
   assert.equal(s.getPatient(p.id).name,'Paciente');
   assert.equal(s.getConsultationsByPatientId(p.id).length,1);
   assert.equal(s.getConsultationsByDoctorId(d.id).length,1);
@@ -118,7 +118,7 @@ test('Validador identifica estado consistente antes e depois do fluxo', () => {
   const {system:s}=setup(); doctor(s); s.addPatient({name:'A',risk:1});
   assert.deepEqual(s.validateConsistency(),{valid:true,errors:[]});
   const c=s.callNext(); assert.equal(s.validateConsistency().valid,true);
-  s.finishConsultation(c.id,'CONCLUÍDO'); assert.equal(s.validateConsistency().valid,true);
+  s.confirmRoomEntry(c.id); s.finishConsultation(c.id,'CONCLUÍDO'); assert.equal(s.validateConsistency().valid,true);
 });
 
 test('Cancelamento de paciente aguardando não o remove do histórico cronológico', () => {
@@ -182,10 +182,10 @@ test('Persistência restaura fila, consulta ativa e médico ocupado', () => {
     const restored = new EmergencySystem({persist:true,clock:()=>9000});
     assert.equal(restored.getWaitingPatients().length,1);
     assert.equal(restored.getActiveConsultations().length,1);
-    assert.equal(restored.doctors.get(d.id).operationalStatus,'EM_ATENDIMENTO');
+    assert.equal(restored.doctors.get(d.id).operationalStatus,'RESERVADO');
     assert.equal(restored.availableDoctors.size(),0);
     assert.equal(restored.validateConsistency().valid,true,restored.validateConsistency().errors.join('; '));
-    restored.finishConsultation(active.id,'CONCLUÍDO');
+    restored.confirmRoomEntry(active.id); restored.finishConsultation(active.id,'CONCLUÍDO');
     assert.equal(restored.doctors.get(d.id).completedCount,1);
   } finally {
     if (previous === undefined) delete globalThis.localStorage;
@@ -218,7 +218,7 @@ test('Distribuição automática atende o próximo paciente quando um médico é
   assert.equal(first.length,1);
   assert.equal(first[0].patientName,'Paciente 2');
   assert.equal(s.getWaitingPatients().length,1);
-  s.finishConsultation(first[0].id,'CONCLUÍDO');
+  s.confirmRoomEntry(first[0].id); s.finishConsultation(first[0].id,'CONCLUÍDO');
   const next=s.dispatchAvailable();
   assert.equal(next.length,1);
   assert.equal(next[0].patientName,'Paciente 1');
@@ -282,3 +282,11 @@ test('Lista cronológica suporta chegada fora da ordem de cadastro',()=>{
  s.addPatient({name:'Mesmo horário',risk:3});
  assert.deepEqual(s.getPatientsByArrival().map(p=>p.id),[2,3,1]);
 });
+
+ test('Chamada reserva médico e impede conclusão antes da entrada',()=>{
+ const {system:s,tick}=setup(); const d=doctor(s); const p=s.addPatient({name:'A',risk:1}); s.addPatient({name:'B',risk:2});
+ const c=s.callNext(); assert.equal(p.status,'CHAMADO'); assert.equal(d.operationalStatus,'RESERVADO');
+ assert.throws(()=>s.callNext(),/continua na fila/); assert.throws(()=>s.finishConsultation(c.id),/Confirme/);
+ assert.equal(s.getWaitingPatients().length,1); tick(); s.confirmRoomEntry(c.id); assert.equal(p.status,'EM_ATENDIMENTO'); assert.equal(d.operationalStatus,'EM_ATENDIMENTO');
+ s.finishConsultation(c.id); assert.equal(d.operationalStatus,'DISPONÍVEL'); assert.equal(s.getWaitingPatients().length,1); assert.equal(s.validateConsistency().valid,true);
+ });
